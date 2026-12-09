@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<base target="_top">
+<title>Ekor Komet</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+<style>
+body{margin:0}
+[hidden]{display:none!important}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+/* layout: peta misi (daftar orbit + panel peluncuran), lalu arena layar penuh */
+:root{color-scheme:dark;--bg:#0b1026;--panel:#151d42;--line:#2e3a73;--fg:#eef1ff;--mute:#a7b0dc;--cyan:#5ce1e6;--amber:#ffb547;--coral:#ff6b7a;--ink:#0b1026;
+--head:"Chakra Petch",system-ui,sans-serif;--body:"Atkinson Hyperlegible",system-ui,sans-serif}
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--body)}
+*{box-sizing:border-box}
+h1,h2,h3{font-family:var(--head);margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-family:var(--head);font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+button[aria-pressed="true"]{border-color:var(--cyan);box-shadow:inset 0 0 0 2px var(--cyan)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.go{background:var(--amber);color:var(--ink);border-color:var(--amber);font-size:1.15rem;padding:14px}
+.wrap{max-width:1040px;margin:0 auto;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;margin-bottom:20px}
+header h1{font-size:clamp(2.2rem,7vw,3.8rem);line-height:1;letter-spacing:.02em}
+header h1 span{color:var(--amber)}
+header p{margin:6px 0 0;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.cols{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.cols>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+h2{font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
+.missions{display:grid;gap:8px}
+.missions button{display:grid;grid-template-columns:52px 1fr auto;gap:12px;align-items:center;text-align:left}
+.orb{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--ink);font-size:1.1rem}
+.missions small{display:block;color:var(--mute);font-family:var(--body);font-weight:400}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.box .row>button{flex:1;background:var(--bg)}
+input{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#game{height:100%;display:flex;flex-direction:column;gap:8px;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hud{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+#q{font:700 clamp(1.4rem,5vw,2.2rem) var(--head);text-align:center;color:var(--amber)}
+#hint{text-align:center;color:var(--mute);font-size:.85rem;min-height:1.3em}
+#time{font:700 1.4rem var(--head);font-variant-numeric:tabular-nums}
+.stat{border:2px solid;border-radius:10px;padding:4px 10px;font-variant-numeric:tabular-nums;font-size:.9rem;flex:1}
+#arena{position:relative;flex:1;min-height:200px;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#msg{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:max-content;max-width:92%;background:var(--panel);border:2px solid var(--cyan);border-radius:10px;padding:6px 14px;pointer-events:none;text-align:center}
+dialog{background:var(--panel);color:var(--fg);border:2px solid var(--cyan);border-radius:18px;width:min(520px,92vw);max-height:88%;padding:20px}
+dialog::backdrop{background:#050816cc}
+dialog h2{font-size:1.2rem;margin-bottom:10px}
+dialog .row{margin-top:16px}dialog .row button{flex:1;background:var(--bg)}dialog .row button.go{background:var(--amber)}
+dialog li{margin-bottom:6px}
+.badge{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:6px;opacity:.5}
+.badge.on{opacity:1;border-color:var(--amber)}
+#profile{--p:#2a2858;--pl:#47447c;min-height:100%;background:#17134a radial-gradient(#ffffff26 1px,transparent 1.5px) 0 0/22px 22px;font-family:"Plus Jakarta Sans",system-ui,sans-serif;padding-block:24px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#profile .in{max-width:850px;margin:0 auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px 32px;align-items:center}
+@media(max-width:760px){#profile .in{grid-template-columns:minmax(0,1fr)}}
+#profile h1,#profile h2,#profile button{font-family:inherit}
+.card{background:var(--p);border:1px solid var(--pl);border-radius:18px;padding:20px;min-width:0}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:10px 16px}
+.top b{color:var(--cyan);font-weight:800}
+.pill{border:1px solid var(--pl);border-radius:10px;padding:4px 12px;font-size:.8rem;font-weight:600}
+.side{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ring{position:relative;width:170px;height:170px;border-radius:50%;padding:5px;background:linear-gradient(135deg,#17b8d4,#8b5cf6)}
+.ring .pic{width:100%;height:100%;border-radius:50%;border:3px solid #17134a;background:var(--p);overflow:hidden;display:grid;place-items:center;font-size:2.6rem;font-weight:800}
+.pic img,.logo img{width:100%;height:100%;object-fit:cover}
+.logo img{object-fit:contain}
+.check{position:absolute;right:6px;bottom:10px;width:32px;height:32px;border-radius:50%;background:#10b981;border:3px solid #17134a;display:grid;place-items:center;font-weight:800}
+.school{display:flex;gap:12px;align-items:center;padding:10px 14px;font-weight:800;font-size:.85rem}
+.school small{display:block;color:var(--cyan);font-size:.7rem}
+.logo{flex:none;width:38px;height:38px;border-radius:10px;background:#fff;color:#000;display:grid;place-items:center;overflow:hidden;padding:3px;font-size:1.3rem}
+#profile h1{font-size:clamp(1.6rem,4.5vw,2.1rem);margin:8px 0 2px;font-weight:800}
+.tag{display:inline-block;color:var(--cyan);border-color:#17829c;background:#1b4468}
+.quote{margin:14px 0;padding:12px 14px;border:1px solid #2b6c93;border-radius:12px;background:linear-gradient(90deg,#1f456c,#422d78)}
+.quote small{display:block;color:var(--cyan);font-weight:800}
+.quote i{color:#ffd24d;font-weight:800}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.facts div{display:flex;gap:12px;align-items:center;background:#171833;border:1px solid var(--pl);border-radius:12px;padding:10px 12px;font-size:.85rem;font-weight:800}
+.facts small{display:block;color:var(--mute);font-weight:400}
+.edit{grid-column:2;display:flex;flex-direction:column;gap:10px;padding:14px;font-size:.8rem}
+.edit button,.edit input{padding:7px 12px}
+@media(max-width:760px){.edit{grid-column:1}}
+.edit .row{align-items:center;justify-content:space-between}
+.edit .row input{flex:1 1 160px;width:auto;min-width:0;background:#171833}
+#profile button{border:0}
+.blue{background:#2563eb}.teal{background:#06a7c9}.violet{background:#9b4df0}
+.edit small{color:var(--mute);overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+
+<main id="menu" class="wrap">
+<header>
+ <div><h1>Ekor <span>Komet</span></h1><p>Tangkap jawaban yang benar dan panjangkan ekormu.</p></div>
+ <div class="row"><button id="bHelp">Cara main</button><button id="bBadge">Lencana</button><button id="bRank">Papan skor</button><button id="bSound"></button><button id="bProfil">👤 Profil</button></div>
+</header>
+<div class="cols">
+ <div><h2>Misi Matematika SD</h2><div class="missions" id="mSD"></div><h2>Misi Kimia SMA</h2><div class="missions" id="mSMA"></div></div>
+ <div>
+  <div class="box"><h2>Pemain</h2><div class="row" id="players"></div>
+   <input id="n1" maxlength="14" placeholder="Nama pemain 1" aria-label="Nama pemain 1">
+   <input id="n2" maxlength="14" placeholder="Nama pemain 2" aria-label="Nama pemain 2" hidden></div>
+  <div class="box"><h2>Sektor</h2><div class="row" id="levels"></div><h2>Kecepatan</h2><div class="row" id="speeds"></div></div>
+  <button class="go" id="bStart">Luncurkan komet</button>
+  <div id="best" style="color:var(--mute);text-align:center"></div>
+ </div>
+</div>
+</main>
+
+<section id="profile" hidden>
+<div class="in">
+ <div class="card top"><b>🪪 PROFIL PENGEMBANG APLIKASI</b><span class="pill">MPI Kimia Interaktif • 2026</span></div>
+ <div class="side">
+  <div class="ring"><div class="pic" id="foto">ZA</div><span class="check">✓</span></div>
+  <div class="card school"><span class="logo" id="logo">🏫</span><span><small>INSTANSI PENDIDIKAN</small>SMA Negeri Unggul Pidie Jaya</span></div>
+ </div>
+ <div class="card">
+  <span class="pill tag">Guru Mata Pelajaran Kimia</span>
+  <h1>Zainal Abidin, S.Pd.</h1>
+  <div style="color:var(--mute)">SMA Negeri Unggul Pidie Jaya • Kabupaten Pidie Jaya, Aceh</div>
+  <div class="quote"><small>TAGLINE INOVASI</small><i>"Inovasi Digital untuk Kemajuan Pendidikan Indonesia."</i></div>
+  <div class="facts">
+   <div>🏫<span><small>Unit Kerja</small>SMA Negeri Unggul Pidie Jaya</span></div>
+   <div>📍<span><small>Wilayah</small>Kabupaten Pidie Jaya, Aceh</span></div>
+   <div>🧪<span><small>Bidang Studi</small>Kimia SMA • Kurikulum Merdeka</span></div>
+   <div>📅<span><small>Tahun Pengembangan</small>2026</span></div>
+  </div>
+ </div>
+ <div class="card edit">
+  <div class="row"><b style="color:var(--cyan)">🖼️ Ganti Tautan Foto Profil / Logo Sekolah (Pratinjau Langsung)</b><button class="blue" id="bHome">🏠 Beranda</button></div>
+  <div class="row"><input id="uFoto" placeholder="Tempel URL foto profil Anda..." aria-label="URL foto profil"><button class="teal" id="pFoto">Pasang</button><input id="uLogo" placeholder="Tempel URL logo sekolah..." aria-label="URL logo sekolah"><button class="violet" id="pLogo">Pasang</button></div>
+  <div id="pInfo" role="status"></div>
+  <small>Tip: Agar foto tampil permanen, tempel tautannya pada variabel <b style="color:#ffd24d">DEVELOPER_PHOTO_URL</b> di bagian atas kode JavaScript file Index.html.</small>
+ </div>
+</div>
+</section>
+
+<section id="game" hidden>
+ <div class="hud"><span id="info"></span><span id="time"></span><span class="row"><button id="bPause">Jeda</button></span></div>
+ <div><div id="q"></div><div id="hint"></div></div>
+ <div class="hud" id="stats"></div>
+ <div id="arena"><canvas id="cv" aria-label="Arena permainan"></canvas><div id="msg" role="status" hidden></div></div>
+</section>
+<dialog id="dlg"><div id="dBody"></div><div class="row" id="dBtn"></div></dialog>
+
+<script>
+/* ====== TEMPEL TAUTAN FOTO DAN LOGO DI SINI (di antara tanda petik) ====== */
+const DEVELOPER_PHOTO_URL = 'https://lh3.googleusercontent.com/d/1Tdg14mcPsiHvgiR7Zve9CjBHhfczrjtt';
+const SCHOOL_LOGO_URL = 'https://lh3.googleusercontent.com/d/1xJc-LiTJQa32kQOWw4tiNwWmhJ8VsyWr';
+/* ========================================================================= */
+
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), pick=a=>a[R(0,a.length-1)];
+const fmt=n=>String(n).replace('.',',');
+const q=(t,a,why,hint='')=>({t,a,why,hint});
+
+/* ---------- bank soal ---------- */
+const EL=[['H',1,1],['He',2,2],['Li',3,1],['Be',4,2],['B',5,3],['C',6,4],['N',7,5],['O',8,6],['F',9,7],['Ne',10,8],['Na',11,1],['Mg',12,2],['Al',13,3],['Si',14,4],['P',15,5],['S',16,6],['Cl',17,7],['Ar',18,8],['K',19,1],['Ca',20,2],['Fe',26],['Cu',29],['Zn',30],['Br',35],['Ag',47]];
+const IONS=[[['Li⁺',3,1],['Na⁺',11,1],['F⁻',9,-1],['Cl⁻',17,-1],['K⁺',19,1]],[['Mg²⁺',12,2],['O²⁻',8,-2],['Ca²⁺',20,2],['S²⁻',16,-2],['Al³⁺',13,3],['N³⁻',7,-3]],[['Fe²⁺',26,2],['Fe³⁺',26,3],['Cu²⁺',29,2],['Zn²⁺',30,2],['Br⁻',35,-1],['Ag⁺',47,1]]];
+const AR='Ar: H=1, C=12, N=14, O=16, Na=23, Mg=24, S=32, Cl=35,5, K=39, Ca=40';
+const MR=[[['H₂O',18,'2×1 + 16'],['CO₂',44,'12 + 2×16'],['NH₃',17,'14 + 3×1'],['CH₄',16,'12 + 4×1'],['O₂',32,'2×16'],['MgO',40,'24 + 16']],[['NaOH',40,'23+16+1'],['HCl',36.5,'1+35,5'],['NaCl',58.5,'23+35,5'],['KOH',56,'39+16+1'],['HNO₃',63,'1+14+48'],['SO₃',80,'32+48'],['C₂H₅OH',46,'24+6+16']],[['CaCO₃',100,'40+12+48'],['H₂SO₄',98,'2+32+64'],['Ca(OH)₂',74,'40+32+2'],['Mg(OH)₂',58,'24+32+2'],['Na₂CO₃',106,'46+12+48'],['CaCl₂',111,'40+71'],['C₆H₁₂O₆',180,'72+12+96']]];
+const PH=[[['HCl 0,1 M',1,'[H⁺] = 10⁻¹'],['HCl 0,01 M',2,'[H⁺] = 10⁻²'],['HNO₃ 0,001 M',3,'[H⁺] = 10⁻³'],['HCl 0,0001 M',4,'[H⁺] = 10⁻⁴']],[['NaOH 0,1 M',13,'pOH = 1, pH = 14 − 1'],['NaOH 0,01 M',12,'pOH = 2, pH = 14 − 2'],['KOH 0,001 M',11,'pOH = 3, pH = 14 − 3'],['KOH 0,0001 M',10,'pOH = 4, pH = 14 − 4']],[['H₂SO₄ 0,05 M',1,'[H⁺] = 2 × 0,05 = 0,1'],['H₂SO₄ 0,005 M',2,'[H⁺] = 2 × 0,005 = 0,01'],['Ba(OH)₂ 0,005 M',12,'[OH⁻] = 0,01, pOH = 2'],['Ca(OH)₂ 0,05 M',13,'[OH⁻] = 0,1, pOH = 1']]];
+const M={
+ tambah:{n:'Tambah & kurang',d:'Nebula hitung dasar',s:'±',c:'#5ce1e6',g:L=>{const m=[10,30,100][L];let a=R(2,m),b=R(1,m);if(Math.random()<.5)return q(`${a} + ${b}`,a+b,`${a} + ${b} = ${a+b}`);if(b>a)[a,b]=[b,a];return q(`${a} − ${b}`,a-b,`${a} − ${b} = ${a-b}`)}},
+ kali:{n:'Perkalian',d:'Cincin perkalian',s:'×',c:'#ffb547',g:L=>{const a=R(2,[5,9,15][L]),b=R(2,[5,9,12][L]);return q(`${a} × ${b}`,a*b,`${a} × ${b} = ${a*b}`)}},
+ bagi:{n:'Pembagian',d:'Sabuk asteroid',s:'÷',c:'#c39bff',g:L=>{const b=R(2,[5,9,12][L]),h=R(2,[5,10,15][L]);return q(`${b*h} ÷ ${b}`,h,`karena ${b} × ${h} = ${b*h}`)}},
+ campur:{n:'Operasi campuran',d:'Perkalian dikerjakan lebih dulu',s:'+×',c:'#8cf08c',g:L=>{const m=[5,8,12][L],a=R(2,m*2),b=R(2,m),c=R(2,m);if(L==2&&b*c<a*2)return q(`${a*2} − ${b} × ${c} + ${a}`,a*3-b*c,`kerjakan ${b} × ${c} = ${b*c} dulu`);return q(`${a} + ${b} × ${c}`,a+b*c,`${b} × ${c} = ${b*c}, lalu + ${a}`)}},
+ atom:{n:'Nomor atom',d:'Kenali unsur',s:'Z',c:'#ff9ecb',g:L=>{const e=pick(EL.slice(...[[0,10],[0,20],[10,25]][L]));return q(`Nomor atom ${e[0]}?`,e[1],`${e[0]} memiliki ${e[1]} proton`)}},
+ valensi:{n:'Elektron valensi',d:'Unsur golongan utama',s:'e⁻',c:'#7fb2ff',g:L=>{const e=pick(EL.slice(...[[0,10],[2,18],[8,20]][L]));return q(`Elektron valensi ${e[0]} (Z=${e[1]})?`,e[2],`${e[0]} punya ${e[2]} elektron di kulit terluar`)}},
+ ion:{n:'Elektron pada ion',d:'Lepas atau terima elektron',s:'±e',c:'#ffd95c',g:L=>{const[s,z,c]=pick(IONS[L]);return q(`Jumlah elektron ${s} (Z=${z})?`,z-c,`${z} ${c>0?'−':'+'} ${Math.abs(c)} = ${z-c} elektron`)}},
+ mr:{n:'Massa molekul relatif',d:'Hitung Mr senyawa',s:'Mr',c:'#ff8f6b',g:L=>{const[s,v,w]=pick(MR[L]);return q(`Mr ${s}?`,v,`${w} = ${fmt(v)}`,AR)}},
+ ph:{n:'pH asam & basa kuat',d:'Larutan pada 25 °C',s:'pH',c:'#6ee7b7',g:L=>{const[s,v,w]=pick(PH[L]);return q(`pH ${s}?`,v,`${w}, jadi pH = ${v}`)}}
+};
+const SD=['tambah','kali','bagi','campur'];
+const SPEED={Santai:75,Normal:110,Cepat:150};
+const GOAL=10, DUR=180;
+
+/* ---------- simpanan ---------- */
+let S={open:{},best:0,total:0,badge:{},mute:false,n1:'',n2:''};
+try{Object.assign(S,JSON.parse(localStorage.getItem('ekorKomet')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('ekorKomet',JSON.stringify(S))}catch(e){}};
+const BADGES={first:['Lepas landas','Selesaikan satu sektor'],clean:['Perisai utuh','Selesaikan sektor tanpa salah'],combo:['Ekor menyala','5 jawaban benar beruntun'],chem:['Ahli reaksi','Selesaikan satu misi Kimia'],hundred:['Seratus bintang','Total 100 jawaban benar'],duo:['Duel orbit','Mainkan satu duel dua pemain']};
+
+/* ---------- menu ---------- */
+let sel={m:'tambah',lv:0,sp:'Normal',p:1};
+function chips(id,items,cur,set){$(id).replaceChildren(...items.map(([v,label,off])=>{const b=document.createElement('button');b.textContent=label;b.disabled=!!off;b.setAttribute('aria-pressed',v===cur);b.onclick=()=>{set(v);menu()};return b}))}
+function menu(){
+ for(const box of ['mSD','mSMA'])$(box).replaceChildren(...Object.entries(M).filter(([k])=>SD.includes(k)==(box=='mSD')).map(([k,m])=>{const b=document.createElement('button');b.setAttribute('aria-pressed',k==sel.m);b.innerHTML=`<span class="orb" style="background:${m.c}">${m.s}</span><span>${m.n}<small>${m.d}</small></span><small>${S.open[k]||0}/3</small>`;b.onclick=()=>{sel.m=k;sel.lv=0;menu()};return b}));
+ const done=S.open[sel.m]||0;
+ chips('levels',[0,1,2].map(i=>[i,`Sektor ${i+1}`+(i>done?' 🔒':''),i>done]),sel.lv,v=>sel.lv=v);
+ chips('speeds',Object.keys(SPEED).map(k=>[k,k]),sel.sp,v=>sel.sp=v);
+ chips('players',[[1,'Sendiri'],[2,'Duel 2 pemain']],sel.p,v=>sel.p=v);
+ $('n2').hidden=sel.p==1;
+ $('best').textContent=`Skor terbaik: ${S.best}`;
+ $('bSound').textContent=S.mute?'Suara: mati':'Suara: nyala';
+}
+for(const i of ['n1','n2']){$(i).value=S[i];$(i).oninput=e=>{S[i]=e.target.value;save()}}
+
+/* ---------- suara ---------- */
+let ac;
+function beep(notes,type='triangle'){if(S.mute)return;try{ac=ac||new AudioContext();notes.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.09;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.16);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.17)})}catch(e){}}
+
+/* ---------- dialog ---------- */
+let onCancel=null;
+function dialog(html,btns,cancel){const d=$('dlg');$('dBody').innerHTML=html;$('dBtn').replaceChildren(...btns.map(([t,f,main])=>{const b=document.createElement('button');b.textContent=t;if(main)b.className='go';b.onclick=()=>{d.close();f&&f(b)};return b}));onCancel=cancel;if(!d.open)d.showModal()}
+$('dlg').addEventListener('cancel',e=>{e.preventDefault();$('dlg').close();onCancel&&onCancel()});
+$('bHelp').onclick=()=>dialog(`<h2>Cara main</h2><ul><li>Baca soal, lalu arahkan komet ke asteroid berisi jawaban benar.</li><li>Komputer: pemain 1 memakai W A S D, pemain 2 memakai tombol panah. Saat main sendiri, keduanya bisa dipakai.</li><li>Layar sentuh: tahan dan geser ke arah tujuan. Saat duel, separuh kiri untuk pemain 1 dan separuh kanan untuk pemain 2.</li><li>Jawaban salah mengurangi 1 perisai. Tiap komet punya 3.</li><li>Kumpulkan ${GOAL} jawaban benar dalam 3 menit. Sendiri: sektor berikutnya terbuka.</li><li>Komet yang keluar arena muncul di sisi seberang.</li></ul>`,[['Mengerti',null,1]]);
+function showBadges(){dialog(`<h2>Lencana</h2><p>Total jawaban benar: ${S.total}</p>`+Object.entries(BADGES).map(([k,[n,d]])=>`<div class="badge ${S.badge[k]?'on':''}"><b>${S.badge[k]?'★':'☆'} ${n}</b><br>${d}</div>`).join(''),[['Hapus progres',()=>dialog('<h2>Hapus semua progres?</h2><p>Sektor, skor, dan lencana akan hilang.</p>',[['Batal',showBadges],['Ya, hapus',()=>{Object.assign(S,{open:{},best:0,total:0,badge:{}});sel.lv=0;save();menu()}]])],['Tutup',null,1]])}
+$('bBadge').onclick=showBadges;
+$('bSound').onclick=()=>{S.mute=!S.mute;save();menu();beep([660])};
+
+/* ---------- permainan ---------- */
+const cv=$('cv'),cx=cv.getContext('2d');
+let G=null,W=800,H=500,raf,last;
+const stars=Array.from({length:90},()=>[Math.random(),Math.random(),Math.random()*1.6+.4]);
+function size(){const r=$('arena').getBoundingClientRect();if(!r.width)return;const d=devicePixelRatio||1,k=Math.min(r.width,r.height)/520;W=r.width/k;H=r.height/k;cv.width=r.width*d;cv.height=r.height*d;cx.setTransform(d*k,0,0,d*k,0,0);if(G){G.rocks.forEach(o=>{o.x%=W;o.y%=H});draw()}}
+new ResizeObserver(size).observe($('arena'));
+function comet(i,n){const x=n==1?W/2:W*(i?.7:.3),a=i?Math.PI:0;return{i,x,y:H/2,a,want:a,trail:[],len:70,life:3,ok:0,score:0,combo:0,safe:1,c:i?'#ff6b7a':'#5ce1e6',name:(i?S.n2:S.n1).trim()||`Pemain ${i+1}`}}
+function start(){
+ $('menu').hidden=true;$('game').hidden=false;size();
+ G={m:sel.m,lv:sel.lv,v:SPEED[sel.sp],t:DUR,paused:false,miss:[],ps:[],rocks:[],msgT:0,ready:2};
+ G.ps=Array.from({length:sel.p},(_,i)=>comet(i,sel.p));
+ $('info').textContent=`${M[G.m].n} · Sektor ${G.lv+1}`;$('msg').hidden=true;
+ next();hud();last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+function next(){
+ let n;do n=M[G.m].g(G.lv);while(G.cur&&n.t==G.cur.t);G.cur=n;
+ const set=new Set([n.a]),near=G.m=='ph'||G.m=='valensi'?4:G.m=='mr'?18:7;
+ while(set.size<4){const v=n.a+R(-near,near);if(v>=0&&(G.m!='ph'||v<=14))set.add(v)}
+ G.rocks=[];
+ for(const v of set){let x,y,k=0;do{x=R(50,Math.floor(W)-50);y=R(50,Math.floor(H)-50);k++}while(k<80&&(G.ps.some(p=>Math.hypot(p.x-x,p.y-y)<170)||G.rocks.some(o=>Math.hypot(o.x-x,o.y-y)<90)));const a=Math.random()*7;G.rocks.push({v,x,y,dx:Math.cos(a)*(8+G.lv*8),dy:Math.sin(a)*(8+G.lv*8),spin:a})}
+ $('q').textContent=n.t+(SD.includes(G.m)?' = ?':'');$('hint').textContent=n.hint;
+}
+function say(t,c){const m=$('msg');m.textContent=t;m.style.borderColor=c;m.hidden=false;G.msgT=3}
+function hud(){$('stats').replaceChildren(...G.ps.map(p=>{const d=document.createElement('div');d.className='stat';d.style.borderColor=p.c;d.textContent=`${p.name}: ${p.ok}/${GOAL} · skor ${p.score} · perisai ${'●'.repeat(p.life)}${'○'.repeat(3-p.life)}${p.combo>1?' · beruntun '+p.combo:''}`;return d}))}
+function hit(p,o){
+ const c=G.cur;
+ if(o.v===c.a){p.ok++;p.combo++;p.score+=100+(p.combo-1)*20;p.len+=24;S.total++;if(p.combo>=5)S.badge.combo=1;if(S.total>=100)S.badge.hundred=1;beep([523,659,784]);say(`${p.name} benar! ${c.why}`,p.c);if(p.ok>=GOAL){hud();return end(p)}next()}
+ else{p.life--;p.combo=0;p.len=Math.max(40,p.len-30);p.safe=1.2;G.miss.push(`${$('q').textContent} → ${c.why}`);beep([220,150],'sawtooth');say(`${p.name}: ${fmt(o.v)} belum tepat. Coba lagi!`,'#ff6b7a');G.rocks.splice(G.rocks.indexOf(o),1);if(G.ps.every(x=>x.life<=0))return end()
+  if(p.life<=0&&G.ps.length>1)say(`${p.name} kehabisan perisai`,'#ff6b7a')}
+ hud();
+}
+function end(w){
+ if(!G||G.over)return;G.over=true;cancelAnimationFrame(raf);
+ const duo=G.ps.length>1;let title;
+ if(duo){S.badge.duo=1;if(!w){const[a,b]=G.ps;w=a.ok!=b.ok?(a.ok>b.ok?a:b):a.score!=b.score?(a.score>b.score?a:b):null}title=w?`${w.name} menang!`:'Seri!'}
+ else{const p=G.ps[0],win=p.ok>=GOAL;title=win?'Sektor selesai!':p.life<=0?'Perisai habis':'Waktu habis';S.best=Math.max(S.best,p.score);if(win){S.open[G.m]=Math.max(S.open[G.m]||0,G.lv+1);S.badge.first=1;if(p.life==3)S.badge.clean=1;if(!SD.includes(G.m))S.badge.chem=1}}
+ save();beep(w||(!duo&&G.ps[0].ok>=GOAL)?[523,659,784,1047]:[392,330,262]);
+ const esc=s=>s.replace(/</g,'&lt;');
+ const body=`<h2>${esc(title)}</h2>`+G.ps.map(p=>`<p><b style="color:${p.c}">${esc(p.name)}</b>: ${p.ok} benar, skor ${p.score}</p>`).join('')+(G.miss.length?`<h3>Pelajari lagi</h3><ul>${[...new Set(G.miss)].map(x=>`<li>${x}</li>`).join('')}</ul>`:'');
+ const win=!duo&&G.ps[0].ok>=GOAL&&G.lv<2;
+ dialog(body,[['Menu',quit],['Main lagi',start,!win],...(win?[['Sektor berikutnya',()=>{sel.lv=G.lv+1;start()},1]]:[])],quit);
+ kirimSkor();
+}
+/* ---------- Google Sheets ---------- */
+const server=()=>typeof google!=='undefined'&&google.script&&google.script.run;
+const aman=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function kirimSkor(){
+ if(!server())return;
+ const data={misi:M[G.m].n,sektor:G.lv+1,mode:G.ps.length>1?'Duel':'Sendiri',pemain:G.ps.map(p=>({nama:p.name,benar:p.ok,salah:3-p.life,skor:p.score}))};
+ google.script.run.withFailureHandler(()=>{const el=document.createElement('p');el.textContent='Skor belum tersimpan ke Google Sheets. Periksa koneksi internet.';$('dBody').append(el)}).simpanSkor(data);
+}
+function papanSkor(){
+ const tampil=h=>dialog('<h2>Papan skor</h2>'+h,[['Tutup',null,1]]);
+ if(!server())return tampil('<p>Papan skor hanya aktif di Google Apps Script.</p>');
+ tampil('<p>Memuat…</p>');
+ const isi=h=>{if($('dlg').open&&$('dBody').textContent.startsWith('Papan skor'))$('dBody').innerHTML='<h2>Papan skor</h2>'+h};
+ google.script.run.withSuccessHandler(r=>isi(r.length?'<table><tr><th>#</th><th>Nama</th><th>Misi</th><th>Skor</th></tr>'+r.map((x,i)=>`<tr><td>${i+1}</td><td>${aman(x.nama)}</td><td>${aman(x.misi)} (S${aman(x.sektor)})</td><td>${aman(x.skor)}</td></tr>`).join('')+'</table>':'<p>Belum ada skor. Mainkan satu misi untuk mengisi papan.</p>')).withFailureHandler(()=>isi('<p>Papan skor gagal dimuat. Coba lagi.</p>')).ambilPapanSkor();
+}
+$('bRank').onclick=papanSkor;
+function quit(){cancelAnimationFrame(raf);G=null;$('game').hidden=true;$('menu').hidden=false;menu()}
+function pause(){if(!G||G.over||G.paused)return;G.paused=true;const go=()=>{G.paused=false;last=performance.now();raf=requestAnimationFrame(loop)};cancelAnimationFrame(raf);dialog('<h2>Permainan dijeda</h2><p>Tarik napas dulu.</p>',[['Menu',quit],['Ulangi',start],['Lanjutkan',go,1]],go)}
+$('bPause').onclick=pause;document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+function step(dt){
+ if(G.msgT>0&&(G.msgT-=dt)<=0)$('msg').hidden=true;
+ if(G.ready>0){G.ready-=dt;return}
+ G.t-=dt;if(G.t<=0){G.t=0;return end()}
+ for(const o of G.rocks){o.x=(o.x+o.dx*dt+W)%W;o.y=(o.y+o.dy*dt+H)%H;o.spin+=dt*.5}
+ for(const p of G.ps){if(p.life<=0)continue;
+  const d=Math.atan2(Math.sin(p.want-p.a),Math.cos(p.want-p.a));p.a+=Math.max(-5*dt,Math.min(5*dt,d));
+  p.x=(p.x+Math.cos(p.a)*G.v*dt+W)%W;p.y=(p.y+Math.sin(p.a)*G.v*dt+H)%H;p.safe=Math.max(0,p.safe-dt);
+  p.trail.unshift([p.x,p.y]);let l=0,i=1;for(;i<p.trail.length&&l<p.len;i++){const s=Math.hypot(p.trail[i][0]-p.trail[i-1][0],p.trail[i][1]-p.trail[i-1][1]);if(s<100)l+=s}p.trail.length=i;
+  const o=G.rocks.find(o=>Math.hypot(o.x-p.x,o.y-p.y)<38);
+  if(o&&(o.v===G.cur.a||!p.safe)){hit(p,o);if(!G||G.over)return}
+ }
+}
+function draw(){
+ cx.fillStyle='#080c20';cx.fillRect(0,0,W,H);
+ cx.fillStyle='#8d9ad6';for(const[x,y,r]of stars){cx.beginPath();cx.arc(x*W,y*H,r,0,7);cx.fill()}
+ for(const o of G.rocks){cx.save();cx.translate(o.x,o.y);cx.rotate(o.spin);cx.beginPath();for(let i=0;i<9;i++){const r=i%2?29:34,a=i/9*6.283;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.closePath();cx.fillStyle='#4b4470';cx.strokeStyle='#b9acf0';cx.lineWidth=2.5;cx.fill();cx.stroke();cx.restore();cx.fillStyle='#fff';cx.font='700 24px "Chakra Petch",sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(fmt(o.v),o.x,o.y+1)}
+ for(const p of G.ps){if(p.life<=0)continue;
+  p.trail.forEach(([x,y],i)=>{const f=1-i/p.trail.length;cx.globalAlpha=f*.6;cx.fillStyle=p.c;cx.beginPath();cx.arc(x,y,3+f*10,0,7);cx.fill()});
+  cx.globalAlpha=p.safe&&Math.floor(p.safe*10)%2?.4:1;cx.shadowColor=p.c;cx.shadowBlur=22;cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,15,0,7);cx.fill();cx.shadowBlur=0;cx.fillStyle='#fff';cx.beginPath();cx.arc(p.x+Math.cos(p.a)*4,p.y+Math.sin(p.a)*4,7,0,7);cx.fill();
+  cx.font='700 14px "Chakra Petch",sans-serif';cx.textAlign='center';cx.fillText(G.ps.length>1?'P'+(p.i+1):'',p.x,p.y-26);cx.globalAlpha=1}
+ if(G.ready>0){cx.fillStyle='#ffb547';cx.font='700 34px "Chakra Petch",sans-serif';cx.textAlign='center';cx.fillText('Bersiap…',W/2,H/2-60)}
+}
+function loop(now){if(!G||G.paused||G.over)return;const dt=Math.min(.04,(now-last)/1000);last=now;step(dt);if(!G)return;draw();const s=Math.ceil(G.t);$('time').textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(!G.over)raf=requestAnimationFrame(loop)}
+
+/* ---------- kendali ---------- */
+const P=Math.PI,KEYS={KeyW:[0,-P/2],KeyS:[0,P/2],KeyA:[0,P],KeyD:[0,0],ArrowUp:[1,-P/2],ArrowDown:[1,P/2],ArrowLeft:[1,P],ArrowRight:[1,0]};
+addEventListener('keydown',e=>{if(!G||G.paused||G.over)return;if(e.code=='Escape'){e.preventDefault();return pause()}const k=KEYS[e.code];if(!k)return;e.preventDefault();G.ps[G.ps.length>1?k[0]:0].want=k[1]});
+const ptr={};
+function aim(e){if(!G)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*W,y=(e.clientY-r.top)/r.height*H;const p=G.ps[ptr[e.pointerId]];if(p)p.want=Math.atan2(y-p.y,x-p.x)}
+cv.onpointerdown=e=>{if(!G)return;const r=cv.getBoundingClientRect();ptr[e.pointerId]=G.ps.length>1&&e.clientX>r.left+r.width/2?1:0;cv.setPointerCapture(e.pointerId);aim(e)};
+cv.onpointermove=e=>{if(e.pointerId in ptr)aim(e)};
+cv.onpointerup=cv.onpointercancel=e=>delete ptr[e.pointerId];
+$('bStart').onclick=()=>{beep([440,880]);start()};
+
+/* ---------- profil pengembang ---------- */
+function tautanGambar(u){
+ u=u.trim();
+ const d=u.indexOf('drive.google.com')>-1&&u.match(/(?:[/]d[/]|[?&]id=)([A-Za-z0-9_-]+)/);
+ return d?'https:'+'/'+'/drive.google.com/thumbnail?id='+d[1]+'&sz=w1000':u;
+}
+function pasang(id,url,nama){
+ if(!url.trim())return;
+ const img=new Image();img.alt=nama;img.referrerPolicy='no-referrer';
+ img.onload=()=>{$(id).replaceChildren(img);$('pInfo').textContent=nama+' terpasang.'};
+ img.onerror=()=>{$('pInfo').textContent=nama+' gagal dimuat. Pastikan tautan gambar benar dan bisa diakses siapa saja.'};
+ img.src=tautanGambar(url);
+}
+pasang('foto',DEVELOPER_PHOTO_URL,'Foto profil');pasang('logo',SCHOOL_LOGO_URL,'Logo sekolah');
+$('pFoto').onclick=()=>pasang('foto',$('uFoto').value,'Foto profil');
+$('pLogo').onclick=()=>pasang('logo',$('uLogo').value,'Logo sekolah');
+$('bProfil').onclick=()=>{$('menu').hidden=true;$('profile').hidden=false;scrollTo(0,0)};
+$('bHome').onclick=()=>{$('profile').hidden=true;$('menu').hidden=false};
+menu();
+</script>
+
+</body>
+</html>
